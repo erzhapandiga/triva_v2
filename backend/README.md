@@ -1,0 +1,51 @@
+# TRIVASTORE backend (Midtrans + RajaOngkir)
+
+```
+Flutter app ──► backend (Node.js) ──► Midtrans Snap / Core API
+                               └────► RajaOngkir (rajaongkir.komerce.id)
+```
+
+Server key Midtrans dan API key RajaOngkir **hanya disimpan di sini**, tidak pernah di aplikasi.
+
+## Menjalankan backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # isi MIDTRANS_SERVER_KEY, RAJAONGKIR_API_KEY, RAJAONGKIR_ORIGIN_ID
+npm start                 # http://localhost:3000, cek http://localhost:3000/health
+```
+
+- **Midtrans**: ambil *Server Key* Sandbox di Dashboard > Settings > Access Keys. Atur *Payment Notification URL* ke `https://<domain-backend>/api/payment/notification`.
+- **RajaOngkir**: ambil API key di dashboard Komerce. Isi `RAJAONGKIR_ORIGIN_ID` dengan ID kecamatan toko, yang bisa dicari lewat `GET /api/shipping/destinations?search=<nama daerah>`.
+
+## Menjalankan aplikasi Flutter dengan backend
+
+```bash
+flutter pub get
+# Emulator Android (10.0.2.2 = localhost komputer):
+flutter run --dart-define=BACKEND_URL=http://10.0.2.2:3000
+# HP fisik: pakai IP LAN komputer atau tunnel HTTPS (mis. ngrok), dan samakan PUBLIC_BASE_URL di .env
+```
+
+Tanpa `BACKEND_URL`, aplikasi berjalan dalam **Mode Demo**: ongkir, pembayaran, dan pelacakan disimulasikan, dan ditandai jelas di layar.
+
+Di Android/iOS, halaman Snap tampil di dalam aplikasi (WebView) dan tertutup otomatis saat Midtrans mengarahkan ke `/payment/finish`. Di web/desktop, halaman Snap dibuka di browser dan pengguna menekan "Saya Sudah Bayar, Cek Status".
+
+## Endpoint
+
+| Method | Path | Fungsi |
+|---|---|---|
+| POST | `/api/payment/create` | Membuat transaksi Snap, mengembalikan `token` dan `redirect_url` |
+| GET | `/api/payment/status/:orderId` | Status transaksi dari Midtrans |
+| POST | `/api/payment/notification` | Webhook Midtrans, dengan verifikasi `signature_key` |
+| GET | `/api/shipping/destinations?search=` | Cari kecamatan tujuan (RajaOngkir) |
+| POST | `/api/shipping/cost` | Ongkir per kurir (`destination`, `weight` dalam gram) |
+| POST | `/api/shipping/track` | Lacak resi (`awb`, `courier`, opsional `last_phone_number` untuk JNE) |
+
+## Sebelum produksi
+
+- Backend saat ini memakai harga yang dikirim aplikasi. Ambil harga dari database sendiri agar tidak bisa dimanipulasi.
+- Simpan pesanan dan status webhook di database (titik sambungnya ada di handler `/api/payment/notification`).
+- Gunakan HTTPS. Izin HTTP biasa (cleartext) hanya aktif di build debug Android.
+- Set `MIDTRANS_IS_PRODUCTION=true` dan pakai server key produksi.
