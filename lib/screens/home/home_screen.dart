@@ -7,7 +7,7 @@ import '../../widgets/animations.dart';
 import '../../widgets/iphone_device_graphic.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/topographic_header.dart';
-import '../ai_advisor/ai_advisor_sheet.dart';
+import '../account/account_screen.dart';
 import '../product_detail/product_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -70,44 +70,25 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               const TrivaBrandLockup(fontSize: 18),
                               const Spacer(),
-                              // Gemini AI Advisor trigger pill
-                              InkWell(
-                                onTap: () => showAiAdvisorSheet(
-                                  context,
-                                  widget.appState,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.28),
+                              Tooltip(
+                                message: 'Wishlist',
+                                child: Semantics(
+                                  button: true,
+                                  label: 'Buka Wishlist',
+                                  child: InkWell(
+                                    onTap: () => showWishlistModal(
+                                      context,
+                                      widget.appState,
                                     ),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.auto_awesome_rounded,
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: Icon(
+                                        Icons.favorite_border_rounded,
                                         color: Colors.white,
-                                        size: 13,
+                                        size: 26,
                                       ),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Tanya AI',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -525,23 +506,23 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: ValueKey('home-card-${product.id}'),
                     delay: Duration(milliseconds: 60 * (index % 6)),
                     child: ProductCard(
-                    product: product,
-                    heroTag: heroTag,
-                    isWishlisted: widget.appState.isWishlisted(product.id),
-                    onWishlistTap: () =>
-                        widget.appState.toggleWishlist(product.id),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ProductDetailScreen(
-                            product: product,
-                            appState: widget.appState,
-                            heroTag: heroTag,
+                      product: product,
+                      heroTag: heroTag,
+                      isWishlisted: widget.appState.isWishlisted(product.id),
+                      onWishlistTap: () =>
+                          widget.appState.toggleWishlist(product.id),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ProductDetailScreen(
+                              product: product,
+                              appState: widget.appState,
+                              heroTag: heroTag,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
                   );
                 },
                 childCount: products.length,

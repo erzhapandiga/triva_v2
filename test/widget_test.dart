@@ -65,6 +65,35 @@ void main() {
       expect(find.byType(WelcomeScreen), findsNothing);
       expect(find.text('Beranda'), findsOneWidget); // active nav label
       expect(find.bySemanticsLabel('Buka TRIVA AI Chatbot'), findsOneWidget);
+      expect(find.text('Tanya AI'), findsNothing);
+      expect(find.byTooltip('Wishlist'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Wishlist'));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      final wishlistContent = find.byKey(const ValueKey('wishlist-content'));
+      expect(
+        find.descendant(
+          of: wishlistContent,
+          matching: find.text('Wishlist Saya'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: wishlistContent,
+          matching: find.text('iPhone 13 Pro 128GB Black'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: wishlistContent,
+          matching: find.text('iPhone 14 128GB Silver'),
+        ),
+        findsNothing,
+      );
+      await tester.tapAt(const Offset(10, 10));
+      await pumpFor(tester, const Duration(milliseconds: 600));
 
       // Cart tab → new checkout page (RajaOngkir + Midtrans, demo mode).
       await tester.tap(find.byIcon(Icons.shopping_bag_outlined));

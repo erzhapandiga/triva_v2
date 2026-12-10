@@ -10,72 +10,73 @@ import '../orders/orders_screen.dart';
 import '../tracking/tracking_screen.dart';
 import '../product_detail/product_detail_screen.dart';
 
+void showWishlistModal(BuildContext context, TrivaStoreState appState) {
+  final wishlisted = DummyData.products
+      .where((p) => appState.isWishlisted(p.id))
+      .toList();
+
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: Column(
+        key: const ValueKey('wishlist-content'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Wishlist Saya',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          if (wishlisted.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'Belum ada unit di wishlist kamu.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            )
+          else
+            ...wishlisted.map(
+              (p) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  p.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${p.grade} • Battery ${p.batteryHealth}% • ${formatRupiah(p.price)}',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ProductDetailScreen(
+                        product: p,
+                        appState: appState,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+      ],
+            ),
+    ),
+  );
+}
+
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key, required this.appState});
 
   final TrivaStoreState appState;
-
-  void _showWishlistModal(BuildContext context) {
-    final wishlisted = DummyData.products
-        .where((p) => appState.isWishlisted(p.id))
-        .toList();
-
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Wishlist Saya',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            if (wishlisted.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text(
-                  'Belum ada unit di wishlist kamu.',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              )
-            else
-              ...wishlisted.map(
-                (p) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    p.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    '${p.grade} • Battery ${p.batteryHealth}% • ${formatRupiah(p.price)}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ProductDetailScreen(
-                          product: p,
-                          appState: appState,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 
   void _showSimpleInfoDialog(
     BuildContext context, {
@@ -319,7 +320,7 @@ class AccountScreen extends StatelessWidget {
                         _MenuRow(
                           icon: Icons.favorite_border_rounded,
                           title: 'Wishlist Saya',
-                          onTap: () => _showWishlistModal(context),
+                          onTap: () => showWishlistModal(context, appState),
                         ),
                         const Divider(height: 1, color: AppColors.borderLight),
                         _MenuRow(
@@ -377,8 +378,8 @@ class AccountScreen extends StatelessWidget {
                     );
                   },
                 ),
-              ],
-            ),
+                ],
+              ),
             ),
           ),
         ],
