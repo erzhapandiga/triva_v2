@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/app_config.dart';
 import '../../models/product.dart';
 import '../../services/gemini_advisor_service.dart';
 import '../../state/app_state.dart';
@@ -103,7 +104,6 @@ class _AiAdvisorSheetState extends State<_AiAdvisorSheet> {
     try {
       final reply = await _service.askAdvisor(
         prompt: trimmed,
-        apiKey: widget.appState.geminiApiKey,
         previousInteractionId: _previousInteractionId,
       );
       if (!mounted) return;
@@ -140,74 +140,6 @@ class _AiAdvisorSheetState extends State<_AiAdvisorSheet> {
         curve: Curves.easeOut,
       );
     });
-  }
-
-  Future<void> _showApiKeyDialog() async {
-    final controller = TextEditingController(
-      text: widget.appState.geminiApiKey,
-    );
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Gemini API Key',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Masukkan Gemini API key untuk mengaktifkan Gemini 3.5 Flash-Lite. Kosongkan untuk memakai Demo Mode.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: InputDecoration(
-                hintText: 'AIza...',
-                filled: true,
-                fillColor: AppColors.inputFill,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Batal',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlack,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-
-    if (saved != null) {
-      widget.appState.setGeminiApiKey(saved);
-      _previousInteractionId = null;
-      if (mounted) setState(() {});
-    }
   }
 
   @override
@@ -281,9 +213,9 @@ class _AiAdvisorSheetState extends State<_AiAdvisorSheet> {
                                   ),
                                 ),
                                 Text(
-                                  widget.appState.hasGeminiApiKey
-                                      ? 'Online • Live Gemini'
-                                      : 'Online • Mode Demo (tap kunci untuk Gemini)',
+                                  AppConfig.hasBackend
+                                      ? 'Live Gemini • server'
+                                      : 'Mode Demo • BACKEND_URL belum diatur',
                                   style: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 11,
@@ -293,16 +225,11 @@ class _AiAdvisorSheetState extends State<_AiAdvisorSheet> {
                               ],
                             ),
                           ),
-                          IconButton(
-                            tooltip: 'Atur Gemini API Key',
-                            onPressed: _showApiKeyDialog,
-                            icon: Icon(
-                              widget.appState.hasGeminiApiKey
-                                  ? Icons.vpn_key_rounded
-                                  : Icons.vpn_key_outlined,
-                              color: widget.appState.hasGeminiApiKey
-                                  ? AppColors.starAmber
-                                  : Colors.white70,
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 8),
+                            child: Icon(
+                              Icons.auto_awesome_rounded,
+                              color: AppColors.starAmber,
                               size: 20,
                             ),
                           ),

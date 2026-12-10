@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/app_config.dart';
 import '../data/dummy_data.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
@@ -22,15 +23,14 @@ class AdvisorReply {
 }
 
 class GeminiAdvisorService {
-  GeminiAdvisorService({http.Client? client})
-    : _client = client ?? http.Client();
+  GeminiAdvisorService({http.Client? client, String? backendUrl})
+    : _client = client ?? http.Client(),
+      _backendUrl = backendUrl ?? AppConfig.backendUrl;
 
-  static const String modelName = 'gemini-3.5-flash-lite';
-  static const String _baseUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models';
   static const int _maxRequestAttempts = 3;
 
   final http.Client _client;
+  final String _backendUrl;
   final Map<String, List<Map<String, Object?>>> _sessions = {};
 
   String _buildCatalogSystemInstruction() {
@@ -62,11 +62,9 @@ class GeminiAdvisorService {
 
   Future<AdvisorReply> askAdvisor({
     required String prompt,
-    required String apiKey,
     String? previousInteractionId,
   }) async {
-    final trimmedKey = apiKey.trim();
-    if (trimmedKey.isEmpty) {
+    if (_backendUrl.trim().isEmpty) {
       await Future<void>.delayed(const Duration(milliseconds: 550));
       return _buildOfflineDemoReply(prompt);
     }
@@ -85,6 +83,9 @@ class GeminiAdvisorService {
         ],
       },
     ];
+    if (history.length > 19) {
+      history.removeRange(0, history.length - 19);
+    }
 
     final payload = <String, dynamic>{
       'systemInstruction': {
@@ -96,12 +97,11 @@ class GeminiAdvisorService {
       'generationConfig': {'maxOutputTokens': 700, 'temperature': 0.7},
     };
 
-    final endpoint = Uri.parse('$_baseUrl/$modelName:generateContent');
-    final response = await _sendRequest(
-      endpoint: endpoint,
-      apiKey: trimmedKey,
-      payload: payload,
-    );
+    final baseUrl = _backendUrl.endsWith('/')
+        ? _backendUrl.substring(0, _backendUrl.length - 1)
+        : _backendUrl;
+    final endpoint = Uri.parse('$baseUrl/api/ai/chat');
+    final response = await _sendRequest(endpoint: endpoint, payload: payload);
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(_errorMessage(response));
@@ -151,7 +151,6 @@ class GeminiAdvisorService {
 
   Future<http.Response> _sendRequest({
     required Uri endpoint,
-    required String apiKey,
     required Map<String, dynamic> payload,
   }) async {
     for (var attempt = 1; attempt <= _maxRequestAttempts; attempt++) {
@@ -159,10 +158,7 @@ class GeminiAdvisorService {
         final response = await _client
             .post(
               endpoint,
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
-              },
+              headers: {'Content-Type': 'application/json'},
               body: jsonEncode(payload),
             )
             .timeout(const Duration(seconds: 30));
@@ -179,13 +175,13 @@ class GeminiAdvisorService {
       } on http.ClientException catch (error) {
         if (attempt == _maxRequestAttempts) {
           throw Exception(
-            'Tidak dapat terhubung ke Gemini API: ${error.message}',
+            'Tidak dapat terhubung ke backend AI: ${error.message}',
           );
         }
         await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
       } on TimeoutException {
         if (attempt == _maxRequestAttempts) {
-          throw Exception('Permintaan ke Gemini API melewati batas waktu.');
+          throw Exception('Permintaan ke backend AI melewati batas waktu.');
         }
         await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
       }
@@ -195,10 +191,14 @@ class GeminiAdvisorService {
   }
 
   String _errorMessage(http.Response response) {
-    var message = 'Gemini API gagal (${response.statusCode}).';
+    var message = 'Backend AI gagal (${response.statusCode}).';
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
+        if (decoded['message'] is String) {
+          message = decoded['message'] as String;
+          return message;
+        }
         final error = decoded['error'];
         if (error is Map<String, dynamic> && error['message'] is String) {
           message = error['message'] as String;

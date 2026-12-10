@@ -4,8 +4,8 @@
 /// ```
 /// flutter run --dart-define=BACKEND_URL=http://10.0.2.2:3000
 /// ```
-/// When BACKEND_URL is empty the app runs in demo mode: Midtrans payment and
-/// RajaOngkir shipping/tracking are simulated locally and labelled as such.
+/// When BACKEND_URL is empty, the app uses demo responses and simulated
+/// payment/shipping. The Gemini key is configured on the backend, never here.
 class AppConfig {
   AppConfig._();
 

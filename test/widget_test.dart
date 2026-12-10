@@ -240,15 +240,11 @@ void main() {
   });
 
   test(
-    'GeminiAdvisorService parses GenerateContent response and REC tags',
+    'GeminiAdvisorService calls backend and parses GenerateContent response',
     () async {
       final mockClient = MockClient((request) async {
-        expect(
-          request.url.toString(),
-          'https://generativelanguage.googleapis.com/v1beta/models/'
-          '${GeminiAdvisorService.modelName}:generateContent',
-        );
-        expect(request.headers['x-goog-api-key'], 'test-key');
+        expect(request.url.toString(), 'http://localhost:3000/api/ai/chat');
+        expect(request.headers['x-goog-api-key'], isNull);
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['systemInstruction'], isA<Map<String, dynamic>>());
         expect(body['system_instruction'], isNull);
@@ -279,11 +275,11 @@ void main() {
         );
       });
 
-      final service = GeminiAdvisorService(client: mockClient);
-      final reply = await service.askAdvisor(
-        prompt: 'Budget 6 jutaan',
-        apiKey: 'test-key',
+      final service = GeminiAdvisorService(
+        client: mockClient,
+        backendUrl: 'http://localhost:3000',
       );
+      final reply = await service.askAdvisor(prompt: 'Budget 6 jutaan');
 
       expect(reply.isLiveGemini, isTrue);
       expect(reply.interactionId, startsWith('triva_'));
@@ -349,14 +345,13 @@ void main() {
         );
       });
 
-      final service = GeminiAdvisorService(client: mockClient);
-      final firstReply = await service.askAdvisor(
-        prompt: 'Rekomendasi iPhone',
-        apiKey: 'test-key',
+      final service = GeminiAdvisorService(
+        client: mockClient,
+        backendUrl: 'http://localhost:3000',
       );
+      final firstReply = await service.askAdvisor(prompt: 'Rekomendasi iPhone');
       final secondReply = await service.askAdvisor(
         prompt: 'Kenapa memilih itu?',
-        apiKey: 'test-key',
         previousInteractionId: firstReply.interactionId,
       );
 
@@ -368,15 +363,11 @@ void main() {
 
   test('Chatbot demo mode answers payment and tracking questions', () async {
     final service = GeminiAdvisorService();
-    final pay = await service.askAdvisor(
-      prompt: 'Metode pembayaran apa saja?',
-      apiKey: '',
-    );
+    final pay = await service.askAdvisor(prompt: 'Metode pembayaran apa saja?');
     expect(pay.text, contains('Midtrans'));
 
     final track = await service.askAdvisor(
       prompt: 'Bagaimana cara lacak paket?',
-      apiKey: '',
     );
     expect(track.text, contains('RajaOngkir'));
   });

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../config/app_config.dart';
 import '../data/dummy_data.dart';
 import '../models/cart_item.dart';
@@ -31,8 +32,6 @@ class TrivaStoreState extends ChangeNotifier {
   int _ordersCount = 12;
   final int _vouchersCount = 2;
 
-  String _geminiApiKey = const String.fromEnvironment('GEMINI_API_KEY');
-
   int get currentTabIndex => _currentTabIndex;
   String get selectedCategory => _selectedCategory;
   String get homeSearchQuery => _homeSearchQuery;
@@ -52,9 +51,6 @@ class TrivaStoreState extends ChangeNotifier {
   int get ordersCount => _ordersCount;
   int get wishlistCount => _wishlistIds.length;
   int get vouchersCount => _vouchersCount;
-
-  String get geminiApiKey => _geminiApiKey;
-  bool get hasGeminiApiKey => _geminiApiKey.trim().isNotEmpty;
 
   int get totalCartBadgeCount =>
       _cartItems.fold<int>(0, (sum, item) => sum + item.quantity);
@@ -305,11 +301,6 @@ class TrivaStoreState extends ChangeNotifier {
     if (email != null && email.trim().isNotEmpty) {
       _userEmail = email.trim();
     }
-    notifyListeners();
-  }
-
-  void setGeminiApiKey(String key) {
-    _geminiApiKey = key.trim();
     notifyListeners();
   }
 }

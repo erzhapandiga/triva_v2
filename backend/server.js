@@ -8,6 +8,7 @@
 //   GET  /api/shipping/destinations  -> RajaOngkir destination search
 //   POST /api/shipping/cost          -> RajaOngkir domestic shipping cost
 //   POST /api/shipping/track         -> RajaOngkir waybill tracking
+//   POST /api/ai/chat                -> Gemini AI advisor
 
 import 'dotenv/config';
 import crypto from 'node:crypto';
@@ -31,6 +32,9 @@ const MIDTRANS_API = MIDTRANS_PRODUCTION
 const RAJAONGKIR_API_KEY = env('RAJAONGKIR_API_KEY');
 const RAJAONGKIR_BASE = env('RAJAONGKIR_BASE_URL', 'https://rajaongkir.komerce.id/api/v1').replace(/\/$/, '');
 const RAJAONGKIR_ORIGIN_ID = env('RAJAONGKIR_ORIGIN_ID');
+const GEMINI_API_KEY = env('GEMINI_API_KEY');
+const GEMINI_MODEL = env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
 
 const app = express();
 app.use(cors());
@@ -48,6 +52,90 @@ const asyncRoute = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 function requireConfig(value, name) {
   if (!value) throw new HttpError(500, `${name} belum diatur di backend/.env`);
 }
+
+const aiRateLimits = new Map();
+const AI_RATE_LIMIT = 20;
+const AI_RATE_WINDOW_MS = 60_000;
+
+function enforceAiRateLimit(req) {
+  const now = Date.now();
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const current = aiRateLimits.get(clientIp);
+
+  if (!current || now - current.startedAt >= AI_RATE_WINDOW_MS) {
+    aiRateLimits.set(clientIp, { startedAt: now, count: 1 });
+    return;
+  }
+  if (current.count >= AI_RATE_LIMIT) {
+    throw new HttpError(429, 'Terlalu banyak permintaan AI. Coba lagi sebentar.');
+  }
+  current.count++;
+
+  if (aiRateLimits.size > 10000) {
+    for (const [ip, limit] of aiRateLimits) {
+      if (now - limit.startedAt >= AI_RATE_WINDOW_MS) aiRateLimits.delete(ip);
+    }
+  }
+}
+
+function validateGeminiRequest(body) {
+  const systemParts = body?.systemInstruction?.parts;
+  const instruction = Array.isArray(systemParts)
+    ? systemParts.map((part) => part?.text).filter((text) => typeof text === 'string').join('\n')
+    : '';
+  if (!instruction || instruction.length > 20000) {
+    throw new HttpError(400, 'Instruksi AI tidak valid.');
+  }
+
+  const contents = body?.contents;
+  if (!Array.isArray(contents) || contents.length < 1 || contents.length > 19) {
+    throw new HttpError(400, 'Riwayat chat tidak valid.');
+  }
+
+  let totalTextLength = 0;
+  const validatedContents = contents.map((content, index) => {
+    const expectedRole = index % 2 === 0 ? 'user' : 'model';
+    const parts = content?.parts;
+    if (content?.role !== expectedRole || !Array.isArray(parts) || parts.length !== 1 ||
+        typeof parts[0]?.text !== 'string' || !parts[0].text.trim() ||
+        parts[0].text.length > 8000) {
+      throw new HttpError(400, 'Isi pesan AI tidak valid.');
+    }
+    totalTextLength += parts[0].text.length;
+    return { role: expectedRole, parts: [{ text: parts[0].text }] };
+  });
+  if (totalTextLength > 50000) {
+    throw new HttpError(400, 'Riwayat chat terlalu panjang. Mulai percakapan baru.');
+  }
+
+  return {
+    systemInstruction: { parts: [{ text: instruction }] },
+    contents: validatedContents,
+    generationConfig: { maxOutputTokens: 700, temperature: 0.7 },
+  };
+}
+
+app.post('/api/ai/chat', asyncRoute(async (req, res) => {
+  requireConfig(GEMINI_API_KEY, 'GEMINI_API_KEY');
+  enforceAiRateLimit(req);
+  const payload = validateGeminiRequest(req.body);
+
+  const response = await fetch(GEMINI_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': GEMINI_API_KEY,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data?.error?.message || `Gemini API gagal (${response.status}).`;
+    const status = response.status === 429 ? 429 : response.status >= 500 ? 503 : 502;
+    throw new HttpError(status, message);
+  }
+  res.json(data);
+}));
 
 // ------------------------------------------------------------------ Midtrans
 
@@ -286,6 +374,7 @@ app.get('/health', (_req, res) => {
     ok: true,
     midtrans: MIDTRANS_SERVER_KEY ? (MIDTRANS_PRODUCTION ? 'production' : 'sandbox') : 'not configured',
     rajaongkir: RAJAONGKIR_API_KEY ? 'configured' : 'not configured',
+    gemini: GEMINI_API_KEY ? 'configured' : 'not configured',
   });
 });
 
@@ -299,4 +388,5 @@ app.listen(PORT, () => {
   console.log(`TRIVASTORE backend on http://localhost:${PORT}`);
   console.log(`Midtrans: ${MIDTRANS_SERVER_KEY ? (MIDTRANS_PRODUCTION ? 'production' : 'sandbox') : 'NOT CONFIGURED'}`);
   console.log(`RajaOngkir: ${RAJAONGKIR_API_KEY ? 'configured' : 'NOT CONFIGURED'}`);
+  console.log(`Gemini: ${GEMINI_API_KEY ? `configured (${GEMINI_MODEL})` : 'NOT CONFIGURED'}`);
 });
