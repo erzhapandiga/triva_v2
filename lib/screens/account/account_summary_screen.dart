@@ -5,6 +5,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/page_scaffold_parts.dart';
 import '../orders/orders_screen.dart';
 import '../wishlist/wishlist_screen.dart';
+import 'vouchers_screen.dart';
 
 class AccountSummaryScreen extends StatelessWidget {
   const AccountSummaryScreen({super.key, required this.appState});
@@ -15,6 +16,10 @@ class AccountSummaryScreen extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => OrdersScreen(appState: appState)),
     );
+  }
+
+  void _openVouchers(BuildContext context) {
+    openVouchersScreen(context, appState);
   }
 
   @override
@@ -61,10 +66,12 @@ class AccountSummaryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   _SummaryDestination(
+                    key: const ValueKey('summary-vouchers'),
                     icon: Icons.local_offer_outlined,
                     title: 'Voucher',
                     subtitle: 'Voucher aktif siap dipakai',
                     count: appState.vouchersCount,
+                    onTap: () => _openVouchers(context),
                   ),
                 ],
               ),

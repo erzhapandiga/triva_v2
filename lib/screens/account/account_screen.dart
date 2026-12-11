@@ -10,6 +10,7 @@ import '../auth/sign_in_screen.dart';
 import '../orders/orders_screen.dart';
 import '../tracking/tracking_screen.dart';
 import '../wishlist/wishlist_screen.dart';
+import 'vouchers_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key, required this.appState});
@@ -28,6 +29,10 @@ class AccountScreen extends StatelessWidget {
         builder: (_) => AccountSummaryScreen(appState: appState),
       ),
     );
+  }
+
+  void _openVouchers(BuildContext context) {
+    openVouchersScreen(context, appState);
   }
 
   void _showSimpleInfoDialog(
@@ -218,6 +223,7 @@ class AccountScreen extends StatelessWidget {
                               icon: Icons.star_border_rounded,
                               value: '${appState.vouchersCount}',
                               label: 'Voucher',
+                              onTap: () => _openVouchers(context),
                             ),
                           ],
                         ),
@@ -268,6 +274,18 @@ class AccountScreen extends StatelessWidget {
                             icon: Icons.favorite_border_rounded,
                             title: 'Wishlist Saya',
                             onTap: () => openWishlistScreen(context, appState),
+                          ),
+                          const Divider(
+                            height: 1,
+                            color: AppColors.borderLight,
+                          ),
+                          _MenuRow(
+                            icon: Icons.local_offer_outlined,
+                            title: 'Voucher Saya',
+                            badge: appState.vouchersCount > 0
+                                ? '${appState.vouchersCount}'
+                                : null,
+                            onTap: () => _openVouchers(context),
                           ),
                           const Divider(
                             height: 1,

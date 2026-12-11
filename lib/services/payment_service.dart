@@ -1,4 +1,5 @@
 import '../config/app_config.dart';
+import '../data/dummy_data.dart';
 import '../models/order.dart';
 import 'backend_client.dart';
 
@@ -45,15 +46,43 @@ class PaymentService {
     }
 
     // Midtrans requires gross_amount == sum(price * quantity) of item_details.
-    final items = <Map<String, dynamic>>[
-      for (final item in order.items)
-        {
+    final voucher = DummyData.vouchers
+        .where((available) => available.code == order.voucherCode)
+        .firstOrNull;
+    var discountRemaining = order.discountAmount;
+    final items = <Map<String, dynamic>>[];
+    for (final item in order.items) {
+      final name = _clip('${item.product.series} ${item.selectedStorage} '
+          '${item.selectedColorName}');
+      var regularQuantity = item.quantity;
+      if (voucher != null && voucher.isEligibleFor(item.product.series)) {
+        while (discountRemaining > 0 && regularQuantity > 0) {
+          final unitDiscount = discountRemaining < item.unitPrice
+              ? discountRemaining
+              : item.unitPrice;
+          items.add({
+            'id': '${item.product.id}-voucher',
+            'name': name,
+            'price': item.unitPrice - unitDiscount,
+            'quantity': 1,
+          });
+          discountRemaining -= unitDiscount;
+          regularQuantity -= 1;
+        }
+      }
+      if (regularQuantity > 0) {
+        items.add({
           'id': item.product.id,
-          'name': _clip('${item.product.series} ${item.selectedStorage} '
-              '${item.selectedColorName}'),
+          'name': name,
           'price': item.unitPrice,
-          'quantity': item.quantity,
-        },
+          'quantity': regularQuantity,
+        });
+      }
+    }
+    if (discountRemaining > 0) {
+      throw StateError('Diskon voucher tidak dapat dialokasikan ke produk.');
+    }
+    items.addAll([
       if (order.tax > 0)
         {'id': 'tax', 'name': 'PPN 11%', 'price': order.tax, 'quantity': 1},
       if (order.serviceFee > 0)
@@ -69,7 +98,7 @@ class PaymentService {
         'price': order.shipping.cost,
         'quantity': 1,
       },
-    ];
+    ]);
 
     final json = await _client.post('/api/payment/create', {
       'order_id': order.id,

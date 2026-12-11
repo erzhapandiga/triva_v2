@@ -5,6 +5,7 @@ import '../models/notification_item.dart';
 import '../models/order.dart';
 import '../models/shipping.dart';
 import '../models/product.dart';
+import '../models/voucher.dart';
 
 class DummyData {
   DummyData._();
@@ -90,6 +91,20 @@ class DummyData {
     'iPhone 14',
     'iPhone 15',
     'iPhone 16',
+  ];
+
+  static const List<StoreVoucher> vouchers = [
+    StoreVoucher(
+      id: 'trade-in-350',
+      title: 'Voucher Trade-In',
+      code: 'TRIVA350',
+      discountLabel: 'Rp 350.000',
+      discountAmount: 350000,
+      description:
+          'Potongan langsung untuk pembelian iPhone 14 Pro dan seri iPhone 15.',
+      expiryLabel: 'Berlaku hingga akhir minggu ini',
+      eligibleSeries: ['iPhone 14 Pro', 'iPhone 15', 'iPhone 15 Pro'],
+    ),
   ];
 
   static const List<PromoBannerItem> promoBanners = [

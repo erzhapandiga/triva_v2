@@ -7,6 +7,7 @@ import '../models/order.dart';
 import '../models/shipping.dart';
 import '../models/notification_item.dart';
 import '../models/product.dart';
+import '../models/voucher.dart';
 
 class TrivaStoreState extends ChangeNotifier {
   TrivaStoreState()
@@ -22,6 +23,7 @@ class TrivaStoreState extends ChangeNotifier {
   String _homeSearchQuery = '';
   String _catalogSearchQuery = '';
   String _catalogSortOption = 'Terbaru';
+  String? _appliedVoucherCode;
   final Set<String> _wishlistIds;
   final List<CartItem> _cartItems;
   final List<NotificationItem> _notifications;
@@ -29,7 +31,6 @@ class TrivaStoreState extends ChangeNotifier {
 
   String _userName = 'Rdibuki';
   String _userEmail = 'user@trivastore.id';
-  final int _vouchersCount = 2;
 
   int get currentTabIndex => _currentTabIndex;
   String get selectedCategory => _selectedCategory;
@@ -51,7 +52,13 @@ class TrivaStoreState extends ChangeNotifier {
   String get userEmail => _userEmail;
   int get ordersCount => _orders.length;
   int get wishlistCount => _wishlistIds.length;
-  int get vouchersCount => _vouchersCount;
+  int get vouchersCount => DummyData.vouchers.length;
+  String? get appliedVoucherCode => _appliedVoucherCode;
+  StoreVoucher? get appliedVoucher => _appliedVoucherCode == null
+      ? null
+      : DummyData.vouchers
+          .where((voucher) => voucher.code == _appliedVoucherCode)
+          .firstOrNull;
 
   int get totalCartBadgeCount =>
       _cartItems.fold<int>(0, (sum, item) => sum + item.quantity);
@@ -63,7 +70,21 @@ class TrivaStoreState extends ChangeNotifier {
       .where((item) => item.isSelected)
       .fold<int>(0, (sum, item) => sum + item.lineTotal);
 
-  int get selectedCartTax => (selectedCartSubtotal * 0.11).round();
+  int get selectedCartVoucherDiscount {
+    final voucher = appliedVoucher;
+    if (voucher == null) return 0;
+    final eligibleSubtotal = selectedCartItems
+        .where((item) => voucher.isEligibleFor(item.product.series))
+        .fold<int>(0, (sum, item) => sum + item.lineTotal);
+    return eligibleSubtotal < voucher.discountAmount
+        ? eligibleSubtotal
+        : voucher.discountAmount;
+  }
+
+  int get selectedCartDiscountedSubtotal =>
+      selectedCartSubtotal - selectedCartVoucherDiscount;
+
+  int get selectedCartTax => (selectedCartDiscountedSubtotal * 0.11).round();
 
   int get selectedCartServiceFee => selectedCartSubtotal > 0 ? 2000 : 0;
 
@@ -78,6 +99,44 @@ class TrivaStoreState extends ChangeNotifier {
 
   bool get hasCheckedCartItems =>
       _cartItems.any((item) => item.isSelected && item.quantity > 0);
+
+  String? applyVoucherCode(String code) {
+    final normalizedCode = code.trim().toUpperCase();
+    final voucher = DummyData.vouchers
+        .where((available) => available.code == normalizedCode)
+        .firstOrNull;
+    if (voucher == null) return 'Kode voucher tidak ditemukan.';
+    if (!hasCheckedCartItems) {
+      return 'Pilih produk di keranjang terlebih dahulu.';
+    }
+    final hasEligibleProduct = selectedCartItems.any(
+      (item) => voucher.isEligibleFor(item.product.series),
+    );
+    if (!hasEligibleProduct) {
+      return 'Voucher ini hanya berlaku untuk iPhone 14 Pro dan seri iPhone 15.';
+    }
+
+    _appliedVoucherCode = voucher.code;
+    notifyListeners();
+    return null;
+  }
+
+  void removeAppliedVoucher() {
+    if (_appliedVoucherCode == null) return;
+    _appliedVoucherCode = null;
+    notifyListeners();
+  }
+
+  void _clearVoucherIfNoEligibleSelectedItems() {
+    final voucher = appliedVoucher;
+    if (voucher == null) return;
+    if (selectedCartItems.any(
+      (item) => voucher.isEligibleFor(item.product.series),
+    )) {
+      return;
+    }
+    _appliedVoucherCode = null;
+  }
 
   void setTabIndex(int index) {
     if (_currentTabIndex == index) return;
@@ -163,6 +222,7 @@ class TrivaStoreState extends ChangeNotifier {
     final idx = _cartItems.indexWhere((e) => e.id == cartId);
     if (idx >= 0) {
       _cartItems[idx].isSelected = !_cartItems[idx].isSelected;
+      _clearVoucherIfNoEligibleSelectedItems();
       notifyListeners();
     }
   }
@@ -177,6 +237,7 @@ class TrivaStoreState extends ChangeNotifier {
     } else {
       _cartItems[idx].quantity = nextQty;
     }
+    _clearVoucherIfNoEligibleSelectedItems();
     notifyListeners();
   }
 
@@ -191,6 +252,8 @@ class TrivaStoreState extends ChangeNotifier {
     }
 
     final now = DateTime.now();
+    final voucherDiscount = selectedCartVoucherDiscount;
+    final voucherCode = appliedVoucher?.code;
     final order = StoreOrder(
       id: 'TRV-${now.millisecondsSinceEpoch}',
       items: checkedItems,
@@ -200,9 +263,12 @@ class TrivaStoreState extends ChangeNotifier {
       shipping: shipping,
       address: address,
       createdAt: now,
+      discountAmount: voucherDiscount,
+      voucherCode: voucherCode,
     );
 
     _cartItems.removeWhere((e) => e.isSelected);
+    _appliedVoucherCode = null;
     _orders.insert(0, order);
     _pushNotification(
       category: NotificationCategory.transaksi,

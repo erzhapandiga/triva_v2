@@ -9,6 +9,8 @@ import 'package:trivastore/main.dart';
 import 'package:trivastore/models/order.dart';
 import 'package:trivastore/models/shipping.dart';
 import 'package:trivastore/screens/account/account_summary_screen.dart';
+import 'package:trivastore/screens/account/vouchers_screen.dart';
+import 'package:trivastore/screens/cart/cart_screen.dart';
 import 'package:trivastore/screens/home/home_screen.dart';
 import 'package:trivastore/screens/orders/orders_screen.dart';
 import 'package:trivastore/screens/product_detail/product_detail_screen.dart';
@@ -30,6 +32,39 @@ Future<void> pumpFor(WidgetTester tester, Duration total) async {
 }
 
 void main() {
+  testWidgets('cart applies eligible voucher and shows the reduced total', (
+    tester,
+  ) async {
+    final state = TrivaStoreState();
+    final eligibleProduct = DummyData.products.firstWhere(
+      (product) => product.series == 'iPhone 14 Pro',
+    );
+    state.addToCart(eligibleProduct);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListenableBuilder(
+          listenable: state,
+          builder: (_, _) => Scaffold(body: CartScreen(appState: state)),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'triva350');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.ensureVisible(find.text('Terapkan'));
+    await tester.tap(find.text('Terapkan'));
+    await tester.pump();
+
+    expect(state.appliedVoucherCode, 'TRIVA350');
+    expect(find.text('TRIVA350 diterapkan'), findsOneWidget);
+    expect(find.text('- Rp 350.000'), findsOneWidget);
+    expect(state.selectedCartVoucherDiscount, 350000);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
   testWidgets('product detail actions fit narrow mobile screens', (
     tester,
   ) async {
@@ -126,6 +161,14 @@ void main() {
       await pumpFor(tester, const Duration(milliseconds: 600));
       expect(find.byType(AccountSummaryScreen), findsOneWidget);
 
+      await tester.tap(find.byKey(const ValueKey('summary-vouchers')));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      expect(find.byType(VouchersScreen), findsOneWidget);
+      expect(find.text('TRIVA350'), findsOneWidget);
+      expect(find.text('Rp 350.000'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+
       await tester.tap(find.byKey(const ValueKey('summary-wishlist')));
       await pumpFor(tester, const Duration(milliseconds: 600));
       expect(find.byType(WishlistScreen), findsOneWidget);
@@ -217,6 +260,7 @@ void main() {
       final state = TrivaStoreState();
       expect(state.orders, isEmpty);
       expect(state.ordersCount, 0);
+      expect(state.vouchersCount, DummyData.vouchers.length);
     });
 
     test('cart totals reflect selection', () {
@@ -237,6 +281,58 @@ void main() {
       );
       state.toggleCartSelection(ip13CartItem.id);
       expect(state.selectedCartSubtotal, 7490000);
+    });
+
+    test(
+      'voucher applies once to eligible items and is saved on the order',
+      () {
+        final state = TrivaStoreState();
+        final eligibleProduct = DummyData.products.firstWhere(
+          (product) => product.series == 'iPhone 14 Pro',
+        );
+        state.addToCart(eligibleProduct);
+        state.addToCart(eligibleProduct);
+
+        expect(state.applyVoucherCode(' triva350 '), isNull);
+        expect(state.selectedCartVoucherDiscount, 350000);
+        expect(
+          state.selectedCartDiscountedSubtotal,
+          eligibleProduct.price * 2 - 350000,
+        );
+        expect(
+          state.selectedCartTax,
+          ((eligibleProduct.price * 2 - 350000) * 0.11).round(),
+        );
+
+        final order = state.createOrder(address: address(), shipping: shipping);
+
+        expect(order.discountAmount, 350000);
+        expect(order.voucherCode, 'TRIVA350');
+        expect(
+          order.total,
+          eligibleProduct.price * 2 -
+              350000 +
+              ((eligibleProduct.price * 2 - 350000) * 0.11).round() +
+              2000 +
+              shipping.cost,
+        );
+        expect(state.appliedVoucher, isNull);
+      },
+    );
+
+    test('voucher rejects invalid codes and ineligible selections', () {
+      final state = TrivaStoreState();
+      final ineligibleProduct = DummyData.products.firstWhere(
+        (product) => product.series == 'iPhone 13 Pro',
+      );
+      state.addToCart(ineligibleProduct);
+
+      expect(
+        state.applyVoucherCode('UNKNOWN'),
+        'Kode voucher tidak ditemukan.',
+      );
+      expect(state.applyVoucherCode('TRIVA350'), contains('hanya berlaku'));
+      expect(state.selectedCartVoucherDiscount, 0);
     });
 
     test('createOrder moves selected items into an unpaid order', () {

@@ -31,6 +31,8 @@ class StoreOrder {
     required this.shipping,
     required this.address,
     required this.createdAt,
+    this.discountAmount = 0,
+    this.voucherCode,
     this.paymentStatus = PaymentStatus.pending,
     this.stage = OrderStage.awaitingPayment,
     this.paymentType,
@@ -46,6 +48,8 @@ class StoreOrder {
   final ShippingOption shipping;
   final ShippingAddress address;
   final DateTime createdAt;
+  final int discountAmount;
+  final String? voucherCode;
 
   PaymentStatus paymentStatus;
   OrderStage stage;
@@ -57,7 +61,8 @@ class StoreOrder {
   /// Cached Snap page so an unpaid order can be reopened without a new token.
   String? snapRedirectUrl;
 
-  int get total => subtotal + tax + serviceFee + shipping.cost;
+  int get total =>
+      subtotal - discountAmount + tax + serviceFee + shipping.cost;
 
   int get unitCount => items.fold<int>(0, (sum, i) => sum + i.quantity);
 }

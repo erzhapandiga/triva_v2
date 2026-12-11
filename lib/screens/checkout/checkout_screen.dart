@@ -50,6 +50,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // this page must keep showing them while the payment runs on top.
   late final List<CartItem> _items = _state.selectedCartItems;
   late final int _subtotal = _state.selectedCartSubtotal;
+  late final int _discount = _state.selectedCartVoucherDiscount;
+  late final String? _voucherCode = _state.appliedVoucherCode;
   late final int _tax = _state.selectedCartTax;
   late final int _serviceFee = _state.selectedCartServiceFee;
   late final int _units = _state.selectedCartUnitCount;
@@ -109,7 +111,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   int get _shippingCost => _selected?.cost ?? 0;
 
-  int get _grandTotal => _subtotal + _tax + _serviceFee + _shippingCost;
+  int get _grandTotal =>
+      _subtotal - _discount + _tax + _serviceFee + _shippingCost;
 
   Future<void> _submit() async {
     final formOk = _formKey.currentState?.validate() ?? false;
@@ -394,6 +397,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         children: [
                           _SummaryRow('Subtotal Produk',
                               formatRupiah(_subtotal)),
+                          if (_discount > 0)
+                            _SummaryRow(
+                              'Voucher ${_voucherCode ?? ''}',
+                              '- ${formatRupiah(_discount)}',
+                            ),
                           _SummaryRow(
                             'Ongkos Kirim',
                             _selected == null

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../models/cart_item.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -108,27 +109,29 @@ class CartScreen extends StatelessWidget {
                             ),
                           ),
                         )
-                      : ListView.separated(
+                      : ListView(
                           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                          itemCount: items.length,
-                          separatorBuilder: (_, _) =>
+                          children: [
+                            _VoucherEntry(appState: appState),
+                            const SizedBox(height: 12),
+                            for (final item in items) ...[
+                              _CartItemCard(
+                                item: item,
+                                isWishlisted: appState.isWishlisted(
+                                  item.product.id,
+                                ),
+                                onToggleSelect: () =>
+                                    appState.toggleCartSelection(item.id),
+                                onToggleWishlist: () =>
+                                    appState.toggleWishlist(item.product.id),
+                                onDecrement: () =>
+                                    appState.updateCartQuantity(item.id, -1),
+                                onIncrement: () =>
+                                    appState.updateCartQuantity(item.id, 1),
+                              ),
                               const SizedBox(height: 12),
-                          itemBuilder: (_, index) {
-                            final item = items[index];
-                            return _CartItemCard(
-                              item: item,
-                              isWishlisted:
-                                  appState.isWishlisted(item.product.id),
-                              onToggleSelect: () =>
-                                  appState.toggleCartSelection(item.id),
-                              onToggleWishlist: () =>
-                                  appState.toggleWishlist(item.product.id),
-                              onDecrement: () =>
-                                  appState.updateCartQuantity(item.id, -1),
-                              onIncrement: () =>
-                                  appState.updateCartQuantity(item.id, 1),
-                            );
-                          },
+                            ],
+                          ],
                         ),
                 ),
                 // Bottom dynamic summary + Checkout Sekarang
@@ -150,6 +153,20 @@ class CartScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (appState.appliedVoucher != null) ...[
+                        _CartSummaryRow(
+                          label: 'Subtotal Produk',
+                          value: formatRupiah(appState.selectedCartSubtotal),
+                        ),
+                        const SizedBox(height: 6),
+                        _CartSummaryRow(
+                          label: 'Voucher ${appState.appliedVoucher!.code}',
+                          value:
+                              '- ${formatRupiah(appState.selectedCartVoucherDiscount)}',
+                          isDiscount: true,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -162,7 +179,9 @@ class CartScreen extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            formatRupiah(appState.selectedCartSubtotal),
+                            formatRupiah(
+                              appState.selectedCartDiscountedSubtotal,
+                            ),
                             style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
@@ -186,6 +205,168 @@ class CartScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VoucherEntry extends StatefulWidget {
+  const _VoucherEntry({required this.appState});
+
+  final TrivaStoreState appState;
+
+  @override
+  State<_VoucherEntry> createState() => _VoucherEntryState();
+}
+
+class _VoucherEntryState extends State<_VoucherEntry> {
+  final _codeController = TextEditingController();
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  void _applyVoucher() {
+    final error = widget.appState.applyVoucherCode(_codeController.text);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'Voucher berhasil diterapkan ke keranjang.'),
+      ),
+    );
+    if (error == null) {
+      _codeController.clear();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final voucher = widget.appState.appliedVoucher;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: voucher == null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Punya kode voucher?',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Masukkan kode voucher yang tersedia di halaman Akun.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Column(
+                  children: [
+                    TextField(
+                      controller: _codeController,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(
+                        hintText: 'Contoh: TRIVA350',
+                        isDense: true,
+                        filled: true,
+                        fillColor: AppColors.inputFill,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 13,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    PillButton(
+                      label: 'Terapkan',
+                      height: 44,
+                      onPressed: _applyVoucher,
+                    ),
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                const Icon(
+                  Icons.local_offer_rounded,
+                  color: AppColors.primaryBlack,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${voucher.code} diterapkan',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Hemat ${formatRupiah(widget.appState.selectedCartVoucherDiscount)}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Hapus voucher',
+                  onPressed: widget.appState.removeAppliedVoucher,
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _CartSummaryRow extends StatelessWidget {
+  const _CartSummaryRow({
+    required this.label,
+    required this.value,
+    this.isDiscount = false,
+  });
+
+  final String label;
+  final String value;
+  final bool isDiscount;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isDiscount ? AppColors.primaryBlack : AppColors.textSecondary;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(fontSize: 12, color: color)),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isDiscount ? FontWeight.w800 : FontWeight.w600,
+            color: color,
           ),
         ),
       ],
