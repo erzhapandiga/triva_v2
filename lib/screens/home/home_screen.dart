@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../data/dummy_data.dart';
 import '../../models/product.dart';
 import '../../state/app_state.dart';
@@ -7,8 +8,8 @@ import '../../widgets/animations.dart';
 import '../../widgets/iphone_device_graphic.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/topographic_header.dart';
-import '../account/account_screen.dart';
 import '../product_detail/product_detail_screen.dart';
+import '../wishlist/wishlist_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.appState});
@@ -76,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   button: true,
                                   label: 'Buka Wishlist',
                                   child: InkWell(
-                                    onTap: () => showWishlistModal(
+                                    onTap: () => openWishlistScreen(
                                       context,
                                       widget.appState,
                                     ),
@@ -160,23 +161,23 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               suffixIcon:
                                   widget.appState.homeSearchQuery.isNotEmpty
-                                      ? IconButton(
-                                          icon: const Icon(
-                                            Icons.close_rounded,
-                                            size: 18,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                          onPressed: () {
-                                            _searchController.clear();
-                                            widget.appState
-                                                .setHomeSearchQuery('');
-                                          },
-                                        )
-                                      : null,
+                                  ? IconButton(
+                                      icon: const Icon(
+                                        Icons.close_rounded,
+                                        size: 18,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        widget.appState.setHomeSearchQuery('');
+                                      },
+                                    )
+                                  : null,
                               filled: true,
                               fillColor: AppColors.inputFill,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 12),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(30),
                                 borderSide: BorderSide.none,
@@ -201,8 +202,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      Icon(Icons.verified_rounded,
-                          color: Colors.white, size: 13),
+                      Icon(
+                        Icons.verified_rounded,
+                        color: Colors.white,
+                        size: 13,
+                      ),
                       SizedBox(width: 5),
                       Text(
                         '100% Original',
@@ -318,10 +322,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                         InkWell(
                                           onTap: () =>
                                               widget.appState.openCategory(
-                                            banner.targetCategory,
+                                                banner.targetCategory,
+                                              ),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 12,
@@ -498,35 +503,32 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 84),
             sliver: SliverGrid(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final product = products[index];
-                  final heroTag = 'home-${product.id}';
-                  return FadeSlideIn(
-                    key: ValueKey('home-card-${product.id}'),
-                    delay: Duration(milliseconds: 60 * (index % 6)),
-                    child: ProductCard(
-                      product: product,
-                      heroTag: heroTag,
-                      isWishlisted: widget.appState.isWishlisted(product.id),
-                      onWishlistTap: () =>
-                          widget.appState.toggleWishlist(product.id),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ProductDetailScreen(
-                              product: product,
-                              appState: widget.appState,
-                              heroTag: heroTag,
-                            ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final product = products[index];
+                final heroTag = 'home-${product.id}';
+                return FadeSlideIn(
+                  key: ValueKey('home-card-${product.id}'),
+                  delay: Duration(milliseconds: 60 * (index % 6)),
+                  child: ProductCard(
+                    product: product,
+                    heroTag: heroTag,
+                    isWishlisted: widget.appState.isWishlisted(product.id),
+                    onWishlistTap: () =>
+                        widget.appState.toggleWishlist(product.id),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ProductDetailScreen(
+                            product: product,
+                            appState: widget.appState,
+                            heroTag: heroTag,
                           ),
-                        );
-                      },
-                    ),
-                  );
-                },
-                childCount: products.length,
-              ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              }, childCount: products.length),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,

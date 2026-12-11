@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../theme/app_theme.dart';
 
 class _TerrainHill {
   const _TerrainHill({

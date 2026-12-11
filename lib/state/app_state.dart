@@ -10,12 +10,12 @@ import '../models/product.dart';
 
 class TrivaStoreState extends ChangeNotifier {
   TrivaStoreState()
-      : _cartItems = DummyData.initialCartItems(),
-        _notifications = List<NotificationItem>.from(
-          DummyData.initialNotifications,
-        ),
-        _wishlistIds = {'ip13pro-128-blk', 'ip14pro-256-prp', 'ip15pro-256-nat'},
-        _orders = AppConfig.hasBackend ? [] : DummyData.demoOrders();
+    : _cartItems = DummyData.initialCartItems(),
+      _notifications = List<NotificationItem>.from(
+        DummyData.initialNotifications,
+      ),
+      _wishlistIds = {'ip13pro-128-blk', 'ip14pro-256-prp', 'ip15pro-256-nat'},
+      _orders = [];
 
   int _currentTabIndex = 0;
   String _selectedCategory = 'Semua';
@@ -29,7 +29,6 @@ class TrivaStoreState extends ChangeNotifier {
 
   String _userName = 'Rdibuki';
   String _userEmail = 'user@trivastore.id';
-  int _ordersCount = 12;
   final int _vouchersCount = 2;
 
   int get currentTabIndex => _currentTabIndex;
@@ -42,13 +41,15 @@ class TrivaStoreState extends ChangeNotifier {
   List<NotificationItem> get notifications => List.unmodifiable(_notifications);
   List<StoreOrder> get orders => List.unmodifiable(_orders);
   int get activeOrderCount => _orders
-      .where((o) =>
-          o.stage != OrderStage.delivered && o.stage != OrderStage.cancelled)
+      .where(
+        (o) =>
+            o.stage != OrderStage.delivered && o.stage != OrderStage.cancelled,
+      )
       .length;
 
   String get userName => _userName;
   String get userEmail => _userEmail;
-  int get ordersCount => _ordersCount;
+  int get ordersCount => _orders.length;
   int get wishlistCount => _wishlistIds.length;
   int get vouchersCount => _vouchersCount;
 
@@ -203,7 +204,6 @@ class TrivaStoreState extends ChangeNotifier {
 
     _cartItems.removeWhere((e) => e.isSelected);
     _orders.insert(0, order);
-    _ordersCount += 1;
     _pushNotification(
       category: NotificationCategory.transaksi,
       title: 'Menunggu Pembayaran',

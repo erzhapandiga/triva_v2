@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../data/dummy_data.dart';
 import '../../models/product.dart';
 import '../../state/app_state.dart';
@@ -45,11 +46,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final sort = widget.appState.catalogSortOption;
 
     final list = DummyData.products.where((p) {
-      final matchesCategory = category == 'Semua' ||
+      final matchesCategory =
+          category == 'Semua' ||
           p.series.toLowerCase().contains(category.toLowerCase()) ||
           p.name.toLowerCase().contains(category.toLowerCase());
 
-      final matchesSearch = q.isEmpty ||
+      final matchesSearch =
+          q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
           p.series.toLowerCase().contains(q) ||
           p.colorName.toLowerCase().contains(q);
@@ -225,11 +228,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (_, index) {
                       final chip = DummyData.catalogFilterChips[index];
-                      final isSelected = activeCategory == chip ||
-                          (chip != 'Semua' &&
-                              activeCategory.startsWith(chip) &&
-                              chip.length >= 8 &&
-                              activeCategory == chip);
+                      final isSelected = activeCategory == chip;
 
                       return GestureDetector(
                         onTap: () => widget.appState.setSelectedCategory(chip),
@@ -262,54 +261,82 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 12),
-                // Filter & Urutan selector matching mockup
-                const Text(
-                  'Filter & Urutan',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.inputFill,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.primaryBlack.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: widget.appState.catalogSortOption,
-                      isExpanded: true,
-                      icon: const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: AppColors.primaryBlack,
-                      ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${products.length} produk',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: AppColors.textSecondary,
                       ),
-                      items: _sortOptions
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: 'Urutkan produk',
+                      initialValue: widget.appState.catalogSortOption,
+                      onSelected: widget.appState.setCatalogSortOption,
+                      itemBuilder: (context) => _sortOptions
                           .map(
-                            (opt) => DropdownMenuItem(
-                              value: opt,
-                              child: Text(opt),
+                            (option) => PopupMenuItem<String>(
+                              value: option,
+                              child: Row(
+                                children: [
+                                  if (option ==
+                                      widget.appState.catalogSortOption)
+                                    const Icon(
+                                      Icons.check_rounded,
+                                      size: 18,
+                                      color: AppColors.primaryBlack,
+                                    )
+                                  else
+                                    const SizedBox(width: 18),
+                                  const SizedBox(width: 8),
+                                  Text(option),
+                                ],
+                              ),
                             ),
                           )
                           .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          widget.appState.setCatalogSortOption(value);
-                        }
-                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.swap_vert_rounded,
+                              size: 17,
+                              color: AppColors.textPrimary,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              widget.appState.catalogSortOption,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color: AppColors.textSecondary,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -357,31 +384,28 @@ class _CatalogScreenState extends State<CatalogScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             sliver: SliverGrid(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final product = products[index];
-                  final heroTag = 'catalog-${product.id}';
-                  return ProductCard(
-                    product: product,
-                    heroTag: heroTag,
-                    isWishlisted: widget.appState.isWishlisted(product.id),
-                    onWishlistTap: () =>
-                        widget.appState.toggleWishlist(product.id),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ProductDetailScreen(
-                            product: product,
-                            appState: widget.appState,
-                            heroTag: heroTag,
-                          ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final product = products[index];
+                final heroTag = 'catalog-${product.id}';
+                return ProductCard(
+                  product: product,
+                  heroTag: heroTag,
+                  isWishlisted: widget.appState.isWishlisted(product.id),
+                  onWishlistTap: () =>
+                      widget.appState.toggleWishlist(product.id),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ProductDetailScreen(
+                          product: product,
+                          appState: widget.appState,
+                          heroTag: heroTag,
                         ),
-                      );
-                    },
-                  );
-                },
-                childCount: products.length,
-              ),
+                      ),
+                    );
+                  },
+                );
+              }, childCount: products.length),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,

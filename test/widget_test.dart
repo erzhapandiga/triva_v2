@@ -4,11 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trivastore/data/dummy_data.dart';
 import 'package:trivastore/main.dart';
 import 'package:trivastore/models/order.dart';
 import 'package:trivastore/models/shipping.dart';
+import 'package:trivastore/screens/account/account_summary_screen.dart';
+import 'package:trivastore/screens/home/home_screen.dart';
+import 'package:trivastore/screens/orders/orders_screen.dart';
+import 'package:trivastore/screens/product_detail/product_detail_screen.dart';
 import 'package:trivastore/screens/splash/splash_screen.dart';
 import 'package:trivastore/screens/welcome/welcome_screen.dart';
+import 'package:trivastore/screens/wishlist/wishlist_screen.dart';
 import 'package:trivastore/services/gemini_advisor_service.dart';
 import 'package:trivastore/services/payment_service.dart';
 import 'package:trivastore/services/shipping_service.dart';
@@ -24,6 +30,44 @@ Future<void> pumpFor(WidgetTester tester, Duration total) async {
 }
 
 void main() {
+  testWidgets('product detail actions fit narrow mobile screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(306, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final state = TrivaStoreState();
+    final overflowErrors = <String>[];
+    final originalOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.exceptionAsString().toLowerCase().contains('overflowed')) {
+        overflowErrors.add(details.exceptionAsString());
+      } else {
+        originalOnError?.call(details);
+      }
+    };
+    addTearDown(() => FlutterError.onError = originalOnError);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProductDetailScreen(
+          product: DummyData.products.first,
+          appState: state,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    FlutterError.onError = originalOnError;
+    expect(find.text('Tambah'), findsOneWidget);
+    expect(find.text('Beli'), findsOneWidget);
+    expect(overflowErrors, isEmpty);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
   testWidgets(
     'Splash → onboarding → sign in → welcome → main shell → checkout',
     (tester) async {
@@ -70,30 +114,57 @@ void main() {
 
       await tester.tap(find.byTooltip('Wishlist'));
       await pumpFor(tester, const Duration(milliseconds: 600));
-      final wishlistContent = find.byKey(const ValueKey('wishlist-content'));
-      expect(
-        find.descendant(
-          of: wishlistContent,
-          matching: find.text('Wishlist Saya'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: wishlistContent,
-          matching: find.text('iPhone 13 Pro 128GB Black'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: wishlistContent,
-          matching: find.text('iPhone 14 128GB Silver'),
-        ),
-        findsNothing,
-      );
-      await tester.tapAt(const Offset(10, 10));
+      expect(find.byType(WishlistScreen), findsOneWidget);
+      expect(find.text('iPhone 13 Pro 128GB Black'), findsOneWidget);
+      expect(find.text('iPhone 14 128GB Silver'), findsNothing);
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
       await pumpFor(tester, const Duration(milliseconds: 600));
+
+      await tester.tap(find.text('Akun'));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      await tester.tap(find.text('Lihat Detail >'));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      expect(find.byType(AccountSummaryScreen), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('summary-wishlist')));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      expect(find.byType(WishlistScreen), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+
+      await tester.tap(find.byKey(const ValueKey('summary-orders')));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      expect(find.byType(OrdersScreen), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      await tester.tap(find.byIcon(Icons.home_outlined));
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      expect(find.byType(HomeScreen), findsOneWidget);
+
+      // Add one product, then open the cart and checkout.
+      final homeScrollView = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(CustomScrollView),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(homeScrollView, const Offset(0, -450));
+        await pumpFor(tester, const Duration(milliseconds: 150));
+      }
+      expect(find.text('iPhone 13 Pro 128GB Black'), findsOneWidget);
+      await tester.tap(find.text('iPhone 13 Pro 128GB Black'));
+      await pumpFor(tester, const Duration(seconds: 1));
+      expect(find.byType(ProductDetailScreen), findsOneWidget);
+      final addToCartLabel = find.text('Tambah ke Keranjang');
+      await tester.tap(
+        addToCartLabel.evaluate().isNotEmpty
+            ? addToCartLabel
+            : find.text('Tambah'),
+      );
+      await pumpFor(tester, const Duration(milliseconds: 600));
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+      await pumpFor(tester, const Duration(seconds: 4));
 
       // Cart tab → new checkout page (RajaOngkir + Midtrans, demo mode).
       await tester.tap(find.byIcon(Icons.shopping_bag_outlined));
@@ -135,26 +206,52 @@ void main() {
       etd: '2-3 hari',
     );
 
+    test('cart starts empty', () {
+      final state = TrivaStoreState();
+      expect(state.cartItems, isEmpty);
+      expect(state.totalCartBadgeCount, 0);
+      expect(state.selectedCartSubtotal, 0);
+    });
+
+    test('account and order summary starts empty', () {
+      final state = TrivaStoreState();
+      expect(state.orders, isEmpty);
+      expect(state.ordersCount, 0);
+    });
+
     test('cart totals reflect selection', () {
       final state = TrivaStoreState();
+      final ip14 = DummyData.products.firstWhere((p) => p.id == 'ip14-128-slv');
+      final ip13Pro = DummyData.products.firstWhere(
+        (p) => p.id == 'ip13pro-128-blk',
+      );
+      state.addToCart(ip14);
+      state.addToCart(ip13Pro);
+
       expect(state.selectedCartSubtotal, 7490000 + 6299000);
       expect(state.totalCartBadgeCount, 2);
       expect(state.selectedCartWeightGram, 1000);
 
-      state.toggleCartSelection(state.cartItems.first.id);
-      expect(state.selectedCartSubtotal, 6299000);
+      final ip13CartItem = state.cartItems.firstWhere(
+        (item) => item.product.id == ip13Pro.id,
+      );
+      state.toggleCartSelection(ip13CartItem.id);
+      expect(state.selectedCartSubtotal, 7490000);
     });
 
     test('createOrder moves selected items into an unpaid order', () {
       final state = TrivaStoreState();
+      final ip13Pro = DummyData.products.firstWhere(
+        (p) => p.id == 'ip13pro-128-blk',
+      );
+      state.addToCart(ip13Pro);
       final ordersBefore = state.orders.length;
-      state.toggleCartSelection(state.cartItems.first.id);
 
       final order = state.createOrder(address: address(), shipping: shipping);
 
-      expect(state.cartItems.length, 1);
+      expect(state.cartItems.length, 0);
       expect(state.orders.length, ordersBefore + 1);
-      expect(state.ordersCount, 13);
+      expect(state.ordersCount, 1);
       expect(order.subtotal, 6299000);
       expect(
         order.total,
@@ -166,6 +263,8 @@ void main() {
 
     test('updateOrderPayment advances the order stage', () {
       final state = TrivaStoreState();
+      final ip13 = DummyData.products.firstWhere((p) => p.id == 'ip13-128-mid');
+      state.addToCart(ip13);
       final order = state.createOrder(address: address(), shipping: shipping);
 
       state.updateOrderPayment(
@@ -178,6 +277,7 @@ void main() {
       expect(state.notifications.first.title, 'Pembayaran Berhasil');
 
       final other = TrivaStoreState();
+      other.addToCart(ip13);
       final o2 = other.createOrder(address: address(), shipping: shipping);
       other.updateOrderPayment(o2.id, PaymentStatus.expired);
       expect(o2.stage, OrderStage.cancelled);
@@ -185,6 +285,8 @@ void main() {
 
     test('createOrder without a selection throws', () {
       final state = TrivaStoreState();
+      final ip13 = DummyData.products.firstWhere((p) => p.id == 'ip13-128-mid');
+      state.addToCart(ip13);
       for (final item in state.cartItems) {
         state.toggleCartSelection(item.id);
       }

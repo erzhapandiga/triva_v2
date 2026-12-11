@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../models/product.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -183,32 +184,45 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final price = Text(
                       formatRupiah(_adjustedPrice),
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         color: AppColors.primaryBlack,
                       ),
-                    ),
-                    const Spacer(),
-                    const Icon(
-                      Icons.star_rounded,
-                      color: AppColors.starAmber,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${widget.product.rating} • ${widget.product.soldLabel}',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
+                    );
+                    final rating = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          color: AppColors.starAmber,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${widget.product.rating} • ${widget.product.soldLabel}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    );
+
+                    if (constraints.maxWidth < 380) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [price, const SizedBox(height: 2), rating],
+                      );
+                    }
+
+                    return Row(children: [price, const Spacer(), rating]);
+                  },
                 ),
                 const SizedBox(height: 12),
                 // Condition Pills
@@ -234,10 +248,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 // Storage Selection
                 const Text(
                   'Kapasitas Penyimpanan',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -350,7 +361,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       const SizedBox(height: 10),
                       _SpecRow(label: 'Chipset', value: widget.product.chipset),
-                      _SpecRow(label: 'Layar', value: widget.product.displaySize),
+                      _SpecRow(
+                        label: 'Layar',
+                        value: widget.product.displaySize,
+                      ),
                       _SpecRow(
                         label: 'Kamera',
                         value: widget.product.cameraSummary,
@@ -384,25 +398,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             child: SafeArea(
               top: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: PillButton(
-                      label: 'Tambah ke Keranjang',
-                      isOutlined: true,
-                      height: 48,
-                      onPressed: () => _addToCart(goToCart: false),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: PillButton(
-                      label: 'Beli Sekarang',
-                      height: 48,
-                      onPressed: () => _addToCart(goToCart: true),
-                    ),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompact = constraints.maxWidth < 380;
+                  return Row(
+                    children: [
+                      Expanded(
+                        flex: isCompact ? 5 : 1,
+                        child: PillButton(
+                          label: isCompact ? 'Tambah' : 'Tambah ke Keranjang',
+                          isOutlined: true,
+                          height: 48,
+                          fontSize: isCompact ? 13 : 15,
+                          onPressed: () => _addToCart(goToCart: false),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: isCompact ? 4 : 1,
+                        child: PillButton(
+                          label: isCompact ? 'Beli' : 'Beli Sekarang',
+                          height: 48,
+                          fontSize: isCompact ? 13 : 15,
+                          onPressed: () => _addToCart(goToCart: true),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -431,12 +454,15 @@ class _SpecPill extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: AppColors.primaryBlack),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+          Flexible(
+            child: Text(
+              label,
+              softWrap: true,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
         ],

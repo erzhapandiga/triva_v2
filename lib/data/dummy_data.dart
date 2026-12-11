@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../models/cart_item.dart';
 import '../models/notification_item.dart';
 import '../models/order.dart';
@@ -110,7 +111,8 @@ class DummyData {
     ),
     PromoBannerItem(
       title: 'Bayar Aman via Midtrans',
-      subtitle: 'VA, QRIS, e-wallet & kartu kredit • Paket bisa dilacak real-time',
+      subtitle:
+          'VA, QRIS, e-wallet & kartu kredit • Paket bisa dilacak real-time',
       ctaLabel: 'Cari Sekarang',
       badgeText: '100% ORIGINAL APPLE',
       targetCategory: 'iPhone 13',
@@ -140,8 +142,7 @@ class DummyData {
       chipset: 'Apple A15 Bionic (5-core GPU)',
       displaySize: '6.1" Super Retina XDR 120Hz ProMotion',
       cameraSummary: 'Triple 12MP Pro Camera + LiDAR Scanner',
-      conditionNote:
-          'Ex iBox resmi, Face ID & True Tone aktif, bebas baret layar, lulus 32 titik QC TRIVASTORE.',
+      conditionNote: 'Ex iBox resmi, Face ID & True Tone aktif, bebas baret layar, lulus 32 titik QC TRIVASTORE.',
       isProModel: true,
       hasDynamicIsland: false,
     ),
@@ -166,8 +167,7 @@ class DummyData {
       chipset: 'Apple A15 Bionic',
       displaySize: '6.1" Super Retina XDR OLED',
       cameraSummary: 'Dual 12MP Photonic Engine + Action Mode',
-      conditionNote:
-          'Unit mulus 98%, kamera jernih, iCloud bersih, lengkap dengan kabel USB-C to Lightning ori.',
+      conditionNote: 'Unit mulus 98%, kamera jernih, iCloud bersih, lengkap dengan kabel USB-C to Lightning ori.',
       isProModel: false,
       hasDynamicIsland: false,
     ),
@@ -192,8 +192,7 @@ class DummyData {
       chipset: 'Apple A16 Bionic',
       displaySize: '6.1" LTPO OLED Dynamic Island 120Hz',
       cameraSummary: '48MP Main ProRAW + 12MP Telephoto 3x',
-      conditionNote:
-          'Dynamic Island responsif, Always-On Display normal, bezel stainless mulus tanpa dent.',
+      conditionNote: 'Dynamic Island responsif, Always-On Display normal, bezel stainless mulus tanpa dent.',
       isProModel: true,
       hasDynamicIsland: true,
     ),
@@ -218,8 +217,7 @@ class DummyData {
       chipset: 'Apple A16 Bionic',
       displaySize: '6.1" Super Retina XDR Dynamic Island',
       cameraSummary: '48MP Main + 2x Optical Telephoto',
-      conditionNote:
-          'Port USB-C, Battery Cycle di bawah 120x, bodi matte glass mulus seperti baru.',
+      conditionNote: 'Port USB-C, Battery Cycle di bawah 120x, bodi matte glass mulus seperti baru.',
       isProModel: false,
       hasDynamicIsland: true,
     ),
@@ -244,8 +242,7 @@ class DummyData {
       chipset: 'Apple A17 Pro (Hardware Ray Tracing)',
       displaySize: '6.1" ProMotion 120Hz Dynamic Island',
       cameraSummary: '48MP Pro + Log Video + Action Button',
-      conditionNote:
-          'Bodi Titanium grade aerospace sangat ringan, Action Button normal, garansi tukar 30 hari.',
+      conditionNote: 'Bodi Titanium grade aerospace sangat ringan, Action Button normal, garansi tukar 30 hari.',
       isProModel: true,
       hasDynamicIsland: true,
     ),
@@ -270,8 +267,7 @@ class DummyData {
       chipset: 'Apple A15 Bionic',
       displaySize: '6.1" Super Retina XDR OLED',
       cameraSummary: 'Dual 12MP Sensor-Shift OIS + Cinematic Mode',
-      conditionNote:
-          'Best-seller value terbaik! Semua fungsi 100% normal, layar bebas shadow, IMEI terdaftar.',
+      conditionNote: 'Best-seller value terbaik! Semua fungsi 100% normal, layar bebas shadow, IMEI terdaftar.',
       isProModel: false,
       hasDynamicIsland: false,
     ),
@@ -295,8 +291,7 @@ class DummyData {
       chipset: 'Apple A14 Bionic',
       displaySize: '6.1" Super Retina XDR OLED',
       cameraSummary: 'Triple 12MP Pro Camera + LiDAR',
-      conditionNote:
-          'Grade B dengan micro-scratch halus di frame bawah, layar & kamera 100% mulus.',
+      conditionNote: 'Grade B dengan micro-scratch halus di frame bawah, layar & kamera 100% mulus.',
       isProModel: true,
       hasDynamicIsland: false,
     ),
@@ -320,8 +315,7 @@ class DummyData {
       chipset: 'Apple A14 Bionic 5G',
       displaySize: '6.1" Super Retina XDR OLED',
       cameraSummary: 'Dual 12MP Wide + Ultra Wide Night Mode',
-      conditionNote:
-          'Ringan, OLED tajam, dukungan 5G aktif, cocok untuk daily driver budget 4 jutaan.',
+      conditionNote: 'Ringan, OLED tajam, dukungan 5G aktif, cocok untuk daily driver budget 4 jutaan.',
       isProModel: false,
       hasDynamicIsland: false,
     ),
@@ -345,8 +339,7 @@ class DummyData {
       chipset: 'Apple A13 Bionic',
       displaySize: '6.1" Liquid Retina HD',
       cameraSummary: 'Dual 12MP Ultra Wide + 4K 60fps Video',
-      conditionNote:
-          'Pilihan entry-level paling hemat, Face ID lancar, sudah terpasang tempered glass.',
+      conditionNote: 'Pilihan entry-level paling hemat, Face ID lancar, sudah terpasang tempered glass.',
       isProModel: false,
       hasDynamicIsland: false,
     ),
@@ -371,36 +364,14 @@ class DummyData {
       chipset: 'Apple A18 (Apple Intelligence Ready)',
       displaySize: '6.1" Super Retina XDR Dynamic Island',
       cameraSummary: '48MP Fusion Camera + Camera Control Button',
-      conditionNote:
-          'Like-new open box! Battery Health 99%, Camera Control & Action Button mulus sempurna.',
+      conditionNote: 'Like-new open box! Battery Health 99%, Camera Control & Action Button mulus sempurna.',
       isProModel: false,
       hasDynamicIsland: true,
     ),
   ];
 
   static List<CartItem> initialCartItems() {
-    final ip14Silver = products.firstWhere((p) => p.id == 'ip14-128-slv');
-    final ip13ProBlack = products.firstWhere((p) => p.id == 'ip13pro-128-blk');
-    return [
-      CartItem(
-        id: 'cart-1',
-        product: ip14Silver,
-        selectedStorage: '128GB',
-        selectedColorName: 'Silver',
-        selectedColor: ip14Silver.colorValue,
-        quantity: 1,
-        isSelected: true,
-      ),
-      CartItem(
-        id: 'cart-2',
-        product: ip13ProBlack,
-        selectedStorage: '128GB',
-        selectedColorName: 'Graphite',
-        selectedColor: ip13ProBlack.colorValue,
-        quantity: 1,
-        isSelected: true,
-      ),
-    ];
+    return [];
   }
 
   /// One shipped sample order so the tracking feature is visible in demo mode.
@@ -452,8 +423,7 @@ class DummyData {
       id: 'notif-1',
       category: NotificationCategory.promo,
       title: 'Voucher Trade-In Rp 350.000 Tersedia',
-      message:
-          'Gunakan kode TRIVA350 untuk potongan langsung pembelian iPhone 14 Pro & 15 Series hingga akhir minggu ini.',
+      message: 'Gunakan kode TRIVA350 untuk potongan langsung pembelian iPhone 14 Pro & 15 Series hingga akhir minggu ini.',
       timeAgo: '10 menit lalu',
       isUnread: true,
     ),
@@ -461,8 +431,7 @@ class DummyData {
       id: 'notif-2',
       category: NotificationCategory.transaksi,
       title: 'Pesanan #TRV-88412 Lolos QC 32 Titik',
-      message:
-          'Unit iPhone 13 Pro 128GB Graphite kamu telah lulus pengecekan Battery Health & Face ID. Siap dikemas!',
+      message: 'Unit iPhone 13 Pro 128GB Graphite kamu telah lulus pengecekan Battery Health & Face ID. Siap dikemas!',
       timeAgo: '2 jam lalu',
       isUnread: true,
     ),
@@ -470,8 +439,7 @@ class DummyData {
       id: 'notif-3',
       category: NotificationCategory.info,
       title: 'Tips Merawat Battery Health iPhone Second',
-      message:
-          'Aktifkan Optimized Battery Charging di Pengaturan > Baterai untuk menjaga kesehatan baterai tetap di atas 85%.',
+      message: 'Aktifkan Optimized Battery Charging di Pengaturan > Baterai untuk menjaga kesehatan baterai tetap di atas 85%.',
       timeAgo: 'Kemarin',
       isUnread: false,
     ),
@@ -479,8 +447,7 @@ class DummyData {
       id: 'notif-4',
       category: NotificationCategory.promo,
       title: 'Bayar Lebih Mudah dengan Midtrans',
-      message:
-          'Kini checkout bisa pakai Virtual Account, QRIS, GoPay, ShopeePay, hingga kartu kredit. Ongkir dihitung otomatis dan paket bisa dilacak langsung dari aplikasi.',
+      message: 'Kini checkout bisa pakai Virtual Account, QRIS, GoPay, ShopeePay, hingga kartu kredit. Ongkir dihitung otomatis dan paket bisa dilacak langsung dari aplikasi.',
       timeAgo: '2 hari lalu',
       isUnread: false,
     ),
@@ -488,8 +455,7 @@ class DummyData {
       id: 'notif-5',
       category: NotificationCategory.transaksi,
       title: 'Pembayaran Berhasil Diverifikasi',
-      message:
-          'Invoice #TRV-88301 untuk iPhone 13 128GB Midnight telah dikonfirmasi. Terima kasih telah berbelanja di TRIVASTORE.',
+      message: 'Invoice #TRV-88301 untuk iPhone 13 128GB Midnight telah dikonfirmasi. Terima kasih telah berbelanja di TRIVASTORE.',
       timeAgo: '4 hari lalu',
       isUnread: false,
     ),

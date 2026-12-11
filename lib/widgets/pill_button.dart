@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../theme/app_theme.dart';
 
 class PillButton extends StatelessWidget {
@@ -12,6 +13,7 @@ class PillButton extends StatelessWidget {
     this.height = 50,
     this.icon,
     this.isLoading = false,
+    this.fontSize = 15,
   });
 
   final String label;
@@ -22,13 +24,14 @@ class PillButton extends StatelessWidget {
   final double height;
   final IconData? icon;
   final bool isLoading;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ??
-        (isOutlined ? Colors.white : AppColors.primaryBlack);
-    final fg = foregroundColor ??
-        (isOutlined ? AppColors.primaryBlack : Colors.white);
+    final bg =
+        backgroundColor ?? (isOutlined ? Colors.white : AppColors.primaryBlack);
+    final fg =
+        foregroundColor ?? (isOutlined ? AppColors.primaryBlack : Colors.white);
 
     return SizedBox(
       height: height,
@@ -50,10 +53,7 @@ class PillButton extends StatelessWidget {
             ? SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: fg,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2, color: fg),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -66,7 +66,7 @@ class PillButton extends StatelessWidget {
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: fontSize,
                       fontWeight: FontWeight.w700,
                       color: fg,
                       letterSpacing: 0.2,
